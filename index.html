@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d3b2a"><title>Draft 26</title>
+<style>
+:root{--g:#0d3b2a;--g2:#145238;--ch:#f3f1e7;--gold:#e8b931;--ink:#10241b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--g);color:var(--ch);font:15px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);min-height:100vh}
+h1{font-size:22px;margin:14px 0 2px;letter-spacing:.5px}.sub{opacity:.7;margin:0 0 12px}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+.pitch{position:relative;height:360px;background:repeating-linear-gradient(0deg,var(--g2) 0 45px,#115a3d 45px 90px);border:2px solid var(--ch);border-radius:10px}
+.pitch:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #f3f1e766}
+.slot{position:absolute;width:62px;height:70px;transform:translate(-50%,-50%);border-radius:8px;border:2px dashed #f3f1e788;background:#0004;color:var(--ch);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;text-align:center;padding:2px}
+.slot b{font-size:18px}.slot.on{border:2px solid var(--gold);animation:p 1s infinite alternate}
+.slot.f{background:var(--ch);color:var(--ink);border:2px solid var(--gold)}
+@keyframes p{to{box-shadow:0 0 12px var(--gold)}}@media(prefers-reduced-motion:reduce){.slot.on{animation:none}}
+.choices{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.card{background:var(--ch);color:var(--ink);border:0;border-radius:8px;padding:8px 2px;text-align:center;font:inherit;font-size:11px;min-height:96px}
+.card b{display:block;font-size:22px}.card i{font-style:normal;opacity:.7;display:block}
+.card.g{background:linear-gradient(160deg,#f6d86a,#d9a21b)}
+button.main{background:var(--gold);color:var(--ink);border:0;border-radius:8px;padding:12px 18px;font:700 16px system-ui;width:100%;margin-top:12px}
+.res{background:#0003;border-radius:8px;padding:10px 12px;margin:6px 0;display:flex;justify-content:space-between}
+.w{border-left:4px solid #5ddc8a}.l{border-left:4px solid #e0605a}
+.big{font-size:44px;font-weight:800;color:var(--gold);line-height:1}
+</style></head><body>
+<h1>Draft 26</h1><p class="sub">11 pozisyon, 5 seçenek. En iyi kadroyu kur, 4 maç oyna.</p>
+<div class="bar"><span id="ovr">Ortalama: -</span><span id="coins"></span></div>
+<div class="pitch" id="pitch"></div>
+<div id="ui"></div>
+<script>
+// Format: İsim|Poz|Reyting|Kulüp|Ülke  — oyuncuları buradan düzenle / ekle
+const D=`Courtois|GK|89|RMA|BEL;Alisson|GK|88|LIV|BRA;Donnarumma|GK|88|MCI|ITA;Oblak|GK|87|ATM|SVN;Ter Stegen|GK|85|BAR|GER;Maignan|GK|86|MIL|FRA;Raya|GK|85|ARS|ESP;Sommer|GK|85|INT|SUI;Szczesny|GK|84|BAR|POL;Vicario|GK|82|TOT|ITA;Neuer|GK|84|BAY|GER;Onana|GK|80|MUN|CMR
+Nuno Mendes|LB|87|PSG|POR;T. Hernández|LB|85|HIL|FRA;Grimaldo|LB|85|LEV|ESP;Gvardiol|LB|84|MCI|CRO;Davies|LB|84|BAY|CAN;Cucurella|LB|83|CHE|ESP;Robertson|LB|83|LIV|SCO;F. Mendy|LB|82|RMA|FRA;Kerkez|LB|80|LIV|HUN;Zinchenko|LB|78|ARS|UKR
+Hakimi|RB|88|PSG|MAR;Kimmich|RB|87|BAY|GER;Alexander-Arnold|RB|86|RMA|ENG;Carvajal|RB|85|RMA|ESP;Koundé|RB|85|BAR|FRA;Porro|RB|83|TOT|ESP;Frimpong|RB|83|LIV|NED;Dumfries|RB|82|INT|NED;Walker|RB|81|MIL|ENG;Wan-Bissaka|RB|80|WHU|ENG;Livramento|RB|80|NEW|ENG
+Saliba|CB|88|ARS|FRA;Van Dijk|CB|88|LIV|NED;Marquinhos|CB|87|PSG|BRA;Gabriel|CB|87|ARS|BRA;Bastoni|CB|87|INT|ITA;Rüdiger|CB|86|RMA|GER;Dias|CB|86|MCI|POR;Militão|CB|85|RMA|BRA;Cubarsí|CB|85|BAR|ESP;Araújo|CB|85|BAR|URU;Tah|CB|84|BAY|GER;Konaté|CB|84|LIV|FRA;Hincapié|CB|83|ARS|ECU;Huijsen|CB|82|RMA|ESP
+Rodri|CM|90|MCI|ESP;Bellingham|CM|90|RMA|ENG;Pedri|CM|88|BAR|ESP;Vitinha|CM|88|PSG|POR;Valverde|CM|88|RMA|URU;Rice|CM|88|ARS|ENG;Musiala|CM|88|BAY|GER;Barella|CM|87|INT|ITA;Wirtz|CM|87|LIV|GER;B. Fernandes|CM|87|MUN|POR;Ødegaard|CM|86|ARS|NOR;Mac Allister|CM|86|LIV|ARG;De Bruyne|CM|86|NAP|BEL;Zubimendi|CM|85|ARS|ESP;Fabián Ruiz|CM|85|PSG|ESP;Çalhanoğlu|CM|85|INT|TUR;Szoboszlai|CM|85|LIV|HUN;Modrić|CM|84|MIL|CRO;Tchouaméni|CM|84|RMA|FRA;Caicedo|CM|84|CHE|ECU;Olmo|CM|84|BAR|ESP;Camavinga|CM|83|RMA|FRA;Gavi|CM|82|BAR|ESP
+Vinícius Jr|LW|90|RMA|BRA;Raphinha|LW|89|BAR|BRA;Kvaratskhelia|LW|87|PSG|GEO;L. Díaz|LW|87|BAY|COL;Leão|LW|86|MIL|POR;Doué|LW|86|PSG|FRA;N. Williams|LW|85|ATH|ESP;Son|LW|84|LAF|KOR;Gakpo|LW|83|LIV|NED;Sané|LW|83|GAL|TUR;Cunha|LW|83|MUN|BRA;Rashford|LW|82|BAR|ENG
+Yamal|RW|91|BAR|ESP;Dembélé|RW|90|PSG|FRA;Salah|RW|89|LIV|EGY;Saka|RW|87|ARS|ENG;Palmer|RW|86|CHE|ENG;Bernardo Silva|RW|86|MCI|POR;Olise|RW|86|BAY|FRA;Messi|RW|86|MIA|ARG;Rodrygo|RW|85|RMA|BRA;Foden|RW|85|MCI|ENG;Barcola|RW|84|PSG|FRA;Mbeumo|RW|83|MUN|CMR;Lookman|RW|83|ATA|NGA;Estevão|RW|82|CHE|BRA;Garnacho|RW|80|CHE|ARG
+Haaland|ST|91|MCI|NOR;Mbappé|ST|91|RMA|FRA;Kane|ST|90|BAY|ENG;Lautaro|ST|89|INT|ARG;Lewandowski|ST|86|BAR|POL;Isak|ST|86|LIV|SWE;Gyökeres|ST|86|ARS|SWE;Osimhen|ST|85|GAL|NGA;J. Álvarez|ST|85|ATM|ARG;Havertz|ST|84|ARS|GER;Watkins|ST|84|AVL|ENG;Vlahović|ST|83|JUV|SRB;Thuram|ST|83|INT|FRA;Ekitiké|ST|82|LIV|FRA;Šeško|ST|82|MUN|SVN;Retegui|ST|82|ATA|ITA;Núñez|ST|82|HIL|URU`;
+const P=D.split(/[;\n]/).map(s=>{const a=s.split('|');return{n:a[0],p:a[1],r:+a[2],c:a[3],k:a[4]}});
+const SL=[['GK',50,92],['LB',14,72],['CB',38,76],['CB',62,76],['RB',86,72],['CM',28,50],['CM',50,54],['CM',72,50],['LW',16,24],['ST',50,16],['RW',84,24]];
+let team,cur,st;const $=id=>document.getElementById(id);
+const sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+function coins(){$('coins').textContent='Coin: '+(+ld('coins')||0)}
+function start(){team=Array(11).fill(null);cur=0;st='draft';draw()}
+function chem(){return team.filter((x,i)=>x&&team.some((y,j)=>y&&i!=j&&(x.c==y.c||x.k==y.k))).length}
+function ovr(){const f=team.filter(Boolean);if(!f.length)return 0;return f.reduce((a,x)=>a+x.r,0)/f.length+(f.length==11?chem()/11*2.5:0)}
+function draw(){
+ $('pitch').innerHTML=SL.map((s,i)=>{const x=team[i];return `<div class="slot ${x?'f':i==cur&&st=='draft'?'on':''}" style="left:${s[1]}%;top:${s[2]}%" onclick="pick(${i})">${x?`<b>${x.r}</b>${x.n}`:s[0]}</div>`}).join('');
+ const o=ovr();$('ovr').textContent='Ortalama: '+(o?o.toFixed(1):'-')+(team.every(Boolean)?`  (uyum ${chem()}/11)`:'');coins();
+ if(st=='draft')choices();
+}
+function pick(i){if(st=='draft'&&!team[i]){cur=i;draw()}}
+function choices(){
+ const pos=SL[cur][0],used=team.filter(Boolean).map(x=>x.n);
+ let pool=P.filter(x=>x.p==pos&&!used.includes(x.n)),out=[];
+ while(out.length<5&&pool.length){const w=pool.map(x=>Math.max(1,100-(x.r-76)*4)),t=w.reduce((a,b)=>a+b);let r=Math.random()*t,k=0;while((r-=w[k])>0)k++;out.push(pool.splice(k,1)[0])}
+ $('ui').innerHTML=`<p>Sıradaki: <b>${pos}</b> — birini seç</p><div class="choices">${out.map((x,i)=>`<button class="card ${x.r>=88?'g':''}" onclick='take(${JSON.stringify(x)})'><b>${x.r}</b>${x.n}<i>${x.c}·${x.k}</i></button>`).join('')}</div>`
+}
+function take(x){team[cur]=x;const n=team.findIndex(v=>!v);if(n<0){st='ready';draw();$('ui').innerHTML=`<p>Kadro hazır. Rakipler giderek güçlenir.</p><button class="main" onclick="play()">Turnuvayı başlat</button>`}else{cur=n;draw()}}
+const pois=l=>{let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1};
+function play(){
+ const T=ovr(),opp=[80,84,87,90],names=['Yıldızlar XI','Şampiyon Adayı','Dünya Kadrosu','Efsane Takım'];let w=0,h='';
+ for(let i=0;i<4;i++){const O=opp[i]+Math.random()*3-1.5,a=pois(1.4*Math.exp((T-O)/10)),b=pois(1.4*Math.exp((O-T)/10));let win=a>b,note='';
+  if(a==b){win=Math.random()<1/(1+Math.exp((O-T)/8));note=' (pen.)'}
+  if(win)w++;h+=`<div class="res ${win?'w':'l'}"><span>${names[i]} (${Math.round(O)})</span><b>${a} - ${b}${note}</b></div>`}
+ const R=[500,1000,2500,5000,10000][w];sv('coins',(+ld('coins')||0)+R);if(w>(+ld('best')||0))sv('best',w);
+ st='done';coins();
+ $('ui').innerHTML=`<p class="big">${w}/4</p><p>Galibiyet. Kazanç: ${R} coin · En iyi: ${ld('best')}/4</p>${h}<button class="main" onclick="start()">Yeni draft</button>`}
+start();
+</script></body></html>
